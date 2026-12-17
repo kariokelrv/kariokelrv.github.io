@@ -412,7 +412,7 @@ function renderTop() {
   if (!rows.length) { $('rklist').innerHTML = '<div class="empty">O ranking ainda está vazio.<br>Ele começa a encher quando a <a href="#fila" style="color:var(--ink);font-weight:700">Fila</a> for usada nas festas.</div>'; return; }
   let pos = 0, last = -1;
   $('rklist').innerHTML = rows.map(([c, n], i) => { if (n !== last) { pos = i + 1; last = n; }
-    const ss = byCode.get(c), s = ss[0], t = ss.map(x => x[1]).join(' / '), a = [...new Set(ss.map(x => x[2]))].join(' / ');
+    const ss = byCode.get(c), s = ss[0], t = [...new Set(ss.map(x => x[1]))].join(' / '), a = [...new Set(ss.map(x => x[2]))].join(' / ');
     return `<div class="rk${pos <= 3 ? ' top' : ''}"><div class="rkp">${pos}º</div><div class="code">${esc(c)}<small>CÓDIGO</small></div><div><div class="t">${esc(t)}</div><button class="a" data-artist="${esc(s[2])}">${esc(a)}</button><div class="rkn">${n} ${n === 1 ? 'vez' : 'vezes'}</div></div><button class="addq" data-c="${esc(c)}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`; }).join('');
 }
 
