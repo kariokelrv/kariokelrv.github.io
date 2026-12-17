@@ -123,6 +123,7 @@ details.done{margin:18px 0}details.done summary{cursor:pointer;font-weight:700;m
 </style>
 <section class="view" id="v-top">
   <div class="rkhead"><h2>As mais tocadas</h2><span class="mute" id="rkstat" style="margin-bottom:8px"></span></div>
+  <div class="chips" id="rkper" style="margin:6px 0 4px"><button class="chip" data-p="semana">Esta semana</button><button class="chip" data-p="mes">Este mês</button><button class="chip on" data-p="plays">Desde o início</button></div>
   <p class="mute">O ranking de todas as festas da Kariokê. Cada música conta quando alguém toca em <b>Terminou, próximo</b> na aba Fila.</p>
   <div id="rklist"><div class="empty">Carregando o ranking…</div></div>
 </section>
@@ -377,7 +378,7 @@ function renderFila() {
 }
 $('v-fila').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
-  if (t.id === 'qnext' && fila.length) { const x = fila.shift(); if (!x.k) { x.k = 1; countPlay(x.c); ev('musica_cantada', { codigo: x.c, musica: x.t, cantor: x.a }); } feitas.push(x); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
+  if (t.id === 'qnext' && fila.length) { const x = fila.shift(); if (!x.k) { x.k = 1; countPlay(x.c, x.t, x.a); ev('musica_cantada', { codigo: x.c, musica: x.t, cantor: x.a }); } feitas.push(x); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
   if (t.id === 'qskip' && fila.length) { fila.push(fila.shift()); saveQ(); renderFila(); toast('Foi para o fim da fila'); return; }
   if (t.id === 'qback' && feitas.length) { fila.unshift(feitas.pop()); saveQ(); renderFila(); return; }
   if (t.id === 'qclear') { if (!t.classList.contains('arm')) { t.classList.add('arm'); t.textContent = 'Toque de novo para apagar tudo'; clearTimeout(clrT); clrT = setTimeout(() => { t.classList.remove('arm'); t.textContent = 'Limpar fila'; }, 3500); return; } fila = []; feitas = []; saveQ(); renderFila(); return; }
@@ -390,17 +391,23 @@ badge();
 
 // ---------- Ranking geral (Firebase Realtime Database) ----------
 const FB = 'https://kariokelrv-ceb47-default-rtdb.firebaseio.com';
-function countPlay(c) {
+const pad2 = n => String(n).padStart(2, '0');
+const mesKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+const semKey = (d0 = new Date()) => { const d = new Date(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate())); const wd = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - wd); const y = d.getUTCFullYear(); const w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${pad2(w)}`; };
+const rkPath = p => p === 'semana' ? `semana/${semKey()}` : p === 'mes' ? `mes/${mesKey()}` : 'plays';
+function countPlay(c, t, a) {
   if (!/^\d{1,6}$/.test(c)) return;
-  fetch(FB + '/plays.json', { method: 'PATCH', body: JSON.stringify({ [c]: { '.sv': { increment: 1 } } }) }).catch(() => {});
+  const inc = JSON.stringify({ [c]: { '.sv': { increment: 1 } } });
+  for (const path of ['plays', rkPath('mes'), rkPath('semana')]) fetch(`${FB}/${path}.json`, { method: 'PATCH', body: inc }).catch(() => {});
+  fetch(`${FB}/nomes/${c}.json`, { method: 'PUT', body: JSON.stringify(`${t} — ${a}`.slice(0, 200)) }).catch(() => {});
 }
-let topData = null, topT = 0;
+let topData = null, topT = 0, rkP = 'plays', topP = '';
 async function loadTop() {
-  if (!topData || Date.now() - topT > 30000) {
+  if (!topData || topP !== rkP || Date.now() - topT > 30000) {
     try {
-      const r = await fetch(FB + '/plays.json?orderBy=%22$value%22&limitToLast=80');
+      const r = await fetch(`${FB}/${rkPath(rkP)}.json?orderBy=%22$value%22&limitToLast=80`);
       if (!r.ok) throw 0;
-      topData = Object.entries(await r.json() || {}); topT = Date.now();
+      topData = Object.entries(await r.json() || {}); topT = Date.now(); topP = rkP;
     } catch (e) { if (!topData) { $('rklist').innerHTML = '<div class="empty">Não foi possível carregar o ranking agora. Confira a internet e tente de novo.</div>'; return; } }
   }
   renderTop();
@@ -412,12 +419,14 @@ function renderTop() {
   const rows = topData.filter(([c, n]) => byCode.has(c) && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 50);
   const total = topData.reduce((t, [c, n]) => t + (byCode.has(c) ? n : 0), 0);
   $('rkstat').textContent = total ? `${total.toLocaleString('pt-BR')} música${total === 1 ? '' : 's'} cantada${total === 1 ? '' : 's'}` : '';
-  if (!rows.length) { $('rklist').innerHTML = '<div class="empty">O ranking ainda está vazio.<br>Ele começa a encher quando a <a href="#fila" style="color:var(--ink);font-weight:700">Fila</a> for usada nas festas.</div>'; return; }
+  if (!rows.length) { $('rklist').innerHTML = rkP !== 'plays' ? `<div class="empty">Ninguém cantou ${rkP === 'semana' ? 'nesta semana' : 'neste mês'} ainda.</div>` : '<div class="empty">O ranking ainda está vazio.<br>Ele começa a encher quando a <a href="#fila" style="color:var(--ink);font-weight:700">Fila</a> for usada nas festas.</div>'; return; }
   let pos = 0, last = -1;
   $('rklist').innerHTML = rows.map(([c, n], i) => { if (n !== last) { pos = i + 1; last = n; }
     const ss = byCode.get(c), s = ss[0], t = [...new Set(ss.map(x => x[1]))].join(' / '), a = [...new Set(ss.map(x => x[2]))].join(' / ');
     return `<div class="rk${pos <= 3 ? ' top' : ''}"><div class="rkp">${pos}º</div><div class="code">${esc(c)}<small>CÓDIGO</small></div><div><div class="t">${esc(t)}</div><button class="a" data-artist="${esc(s[2])}">${esc(a)}</button><div class="rkn">${n} ${n === 1 ? 'vez' : 'vezes'}</div></div><button class="addq" data-c="${esc(c)}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`; }).join('');
 }
+
+$('rkper').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; rkP = b.dataset.p; $('rkper').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); $('rklist').innerHTML = '<div class="empty">Carregando o ranking…</div>'; loadTop(); });
 
 function route() {
   const v = (location.hash || '#buscar').slice(1);
@@ -435,13 +444,13 @@ const wa = txt => `https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 const openWa = txt => { const a = document.createElement('a'); a.href = wa(txt); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 const d = new Date(); $('rd').min = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 // Reservas já fechadas: [data, hora de início, horas]
-const BUSY = [['2026-12-09','00:00',24],['2026-12-10','10:00',5],['2026-12-11','16:00',5],['2026-12-18','15:00',4],['2026-12-19','19:30',4.5],['2026-12-24','00:00',24],['2026-12-25','00:00',24]];
+// Reservas já fechadas ficam no arquivo agenda.json
+let BUSY = [], agendaOk = false;
 const HRS = { '4 horas': 4, '8 horas': 8, 'Diária': 24 };
 const dt = (d, t) => { const [y, m, dd] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, dd, h, mi); };
 const hh = x => x.getHours() + 'h' + (x.getMinutes() ? String(x.getMinutes()).padStart(2, '0') : '');
-const iv = BUSY.map(b => { const s = dt(b[0], b[1]); return [s, new Date(s.getTime() + b[2] * 36e5), b[2] >= 24]; });
+let iv = BUSY.map(b => { const s = dt(b[0], b[1]); return [s, new Date(s.getTime() + b[2] * 36e5), b[2] >= 24]; });
 const fmtB = ([s, e, all]) => [s.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }), all ? 'dia todo' : `das ${hh(s)} às ${hh(e)}`];
-const upcoming = iv.filter(b => b[1] > new Date());
 const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 const t0 = new Date(); t0.setHours(0, 0, 0, 0);
 let cm = new Date(t0.getFullYear(), t0.getMonth(), 1);
@@ -466,6 +475,7 @@ $('calg').addEventListener('click', e => { const b = e.target.closest('.d'); if 
   $('dinfo').textContent = bs.length ? `Dia ${lbl}: já reservado ${bs.map(([p, q]) => `das ${hh(p)} às ${end(q)}`).join(' e ')}. Escolha um horário fora desse período.` : `Dia ${lbl}: livre o dia todo.`;
   chk(); });
 renderCal();
+fetch('agenda.json?v=' + Date.now()).then(r => r.json()).then(j => { BUSY = j.reservas.map(r => [r.data, r.inicio, r.horas]); iv = BUSY.map(b => { const s = dt(b[0], b[1]); return [s, new Date(s.getTime() + b[2] * 36e5), b[2] >= 24]; }); agendaOk = true; renderCal(); chk(); }).catch(() => { $('dinfo').textContent = 'Não foi possível carregar a agenda agora. Recarregue a página ou confirme a data pelo WhatsApp.'; });
 const sendBtn = $('fr').querySelector('button[type=submit]');
 function chk() {
   const d = $('rd').value; if (!d) { $('warn').hidden = true; sendBtn.disabled = false; return false; }
@@ -477,7 +487,7 @@ function chk() {
 }
 ['rd', 'rh'].forEach(id => $(id).addEventListener('input', chk));
 document.querySelectorAll('input[name=p]').forEach(i => i.addEventListener('change', chk));
-$('fr').addEventListener('submit', e => { e.preventDefault(); if (!$('rd').value) { $('warn').hidden = false; $('warn').textContent = 'Escolha a data da festa no calendário.'; return; } if (chk()) return;
+$('fr').addEventListener('submit', e => { e.preventDefault(); if (!agendaOk) { $('warn').hidden = false; $('warn').textContent = 'A agenda ainda está carregando. Espere um instante e tente de novo.'; return; } if (!$('rd').value) { $('warn').hidden = false; $('warn').textContent = 'Escolha a data da festa no calendário.'; return; } if (chk()) return;
   const [y, m, dd] = $('rd').value.split('-');
   const pi = document.querySelector('input[name=p]:checked'); const p = pi.value + ' (' + pi.dataset.v + ')\nSinal no Pix (50%): ' + half(pi.dataset.v) + '\nRestante na entrega: ' + half(pi.dataset.v);
   showPay(pi.dataset.v, `Olá, Kariokê! Quero alugar o karaokê.\n\nNome: ${$('rn').value}\nData: ${dd}/${m}/${y}\nInício: ${$('rh').value}\nPeríodo: ${p}\nEvento: ${$('rt').value}\nLocal: ${$('re').value || '-'}${$('re').value.trim() ? '\nMapa: https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent($('re').value.trim() + ', Lucas do Rio Verde - MT') : ''}\nObs.: ${$('ro').value || '-'}`); });

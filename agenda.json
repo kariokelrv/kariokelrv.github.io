@@ -1,0 +1,40 @@
+{
+ "_como_usar": "Reservas da Kariokê. data = AAAA-MM-DD, inicio = HH:MM, horas = duração (24 = dia todo).",
+ "reservas": [
+  {
+   "data": "2026-12-09",
+   "inicio": "00:00",
+   "horas": 24
+  },
+  {
+   "data": "2026-12-10",
+   "inicio": "10:00",
+   "horas": 5
+  },
+  {
+   "data": "2026-12-11",
+   "inicio": "16:00",
+   "horas": 5
+  },
+  {
+   "data": "2026-12-18",
+   "inicio": "15:00",
+   "horas": 4
+  },
+  {
+   "data": "2026-12-19",
+   "inicio": "19:30",
+   "horas": 4.5
+  },
+  {
+   "data": "2026-12-24",
+   "inicio": "00:00",
+   "horas": 24
+  },
+  {
+   "data": "2026-12-25",
+   "inicio": "00:00",
+   "horas": 24
+  }
+ ]
+}
