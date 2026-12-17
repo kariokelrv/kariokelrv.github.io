@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kariokê</title>
+<meta name="claude:search" content="App de catálogo de karaokê com busca de músicas por código, cantor ou título, lista de favoritas, fila de quem vai cantar na festa e pedido de aluguel da máquina enviado pelo WhatsApp. Visual preto e branco com padrão de ondas, código da música em destaque grande, calendário de datas reservadas e navegação inferior como num app de celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festa de bairro, direto e animado
+   IDEA: a máquina Kariokê, preta com o logo de ondas
+   PICTURE: cartões de música com o código enorme, como no visor da máquina
+   COLOUR and TYPE: preto e branco da marca, ondas; Lilita One + Rubik
+   LAYOUT: cabeçalho com marca, busca no topo, lista, barra inferior fixa */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0b0b0c);--card:light-dark(#fff,#19191b);--ink:light-dark(#0b0b0c,#f6f6f4);--mute:light-dark(#66666b,#a3a3a8);--line:light-dark(#dcdcd8,#2e2e32);--co:light-dark(#0b0b0c,#f6f6f4);--onco:light-dark(#fff,#0b0b0c);--coi:var(--ink);--yl:light-dark(#0b0b0c,#f6f6f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mute);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+h2{font-family:'Lilita One',Rubik,sans-serif;font-size:clamp(28px,6.5vw,38px);line-height:1.05;margin:22px 0 6px;font-weight:400;text-wrap:balance}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0b0b0c;color:#fff;padding:18px 0 20px;position:relative;overflow:hidden;border-bottom:1px solid #2e2e32}
+header .wrap{display:flex;align-items:center;gap:12px;position:relative}
+.brand{font-family:'Lilita One',Rubik,sans-serif;font-size:34px;line-height:1}
+.brand small{display:block;font-family:Rubik,sans-serif;font-weight:500;font-size:13px;opacity:.85;margin-top:4px}
+header .logo{width:60px;height:60px;flex:none;border-radius:50%;box-shadow:0 0 0 3px #0b0b0c,0 0 0 5px #fff}
+header .ig{margin-left:auto;color:#0b0b0c;background:#fff;font-size:14px;font-weight:700;text-decoration:none;border-radius:99px;padding:9px 14px;white-space:nowrap}
+header .waves{position:absolute;top:0;bottom:0;right:0;width:55%;pointer-events:none;opacity:.22;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%)}
+@media(max-width:420px){header .ig{padding:8px 10px;font-size:13px}.brand{font-size:30px}}
+</style>
+<header>
+  <svg class="waves" aria-hidden="true"><defs><pattern id="wv" width="44" height="20" patternUnits="userSpaceOnUse"><path d="M0 10q11 -9 22 0t22 0" fill="none" stroke="#fff" stroke-width="5"/></pattern></defs><rect width="100%" height="100%" fill="url(#wv)"/></svg>
+  <div class="wrap">
+    <img class="logo" src="logo.png" alt="Logo Kariokê">
+    <div class="brand">Kariokê<small>Máquina de karaokê em LRV-MT</small></div>
+    <a class="ig" href="https://www.instagram.com/karioke.lrv/">@karioke.lrv</a>
+  </div>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.search{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px}
+.search input{width:100%;height:54px;border-radius:16px;border:2px solid var(--line);background:var(--card);padding:0 16px 0 48px;font-size:17px}
+.search input:focus{border-color:var(--co);outline:none}
+.search .ic{position:absolute;margin:16px 0 0 16px;width:22px;height:22px;color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
+.chip{flex:none;border:2px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.info{font-size:14px;margin:8px 0}
+.song{display:grid;grid-template-columns:84px minmax(0,1fr) 44px 52px;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px 10px;margin-bottom:8px}
+.code{background:#0b0b0c;color:#fff;border:1px solid #2e2e32;border-radius:10px;text-align:center;font-family:'Lilita One',Rubik,sans-serif;font-size:27px;padding:8px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.15}
+.code small{display:block;font-family:Rubik,sans-serif;font-size:10px;font-weight:500;letter-spacing:.5px;color:#ffffff99;margin-top:0}
+.t{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.a{font-size:14px;color:var(--coi);background:none;border:0;padding:4px 0 0;cursor:pointer;text-align:left;font-weight:500}
+.fav{width:48px;height:48px;border:0;background:none;cursor:pointer;color:var(--mute);border-radius:12px}
+.fav svg{width:26px;height:26px}.fav.on{color:var(--co)}
+.addq{width:52px;min-height:48px;border-radius:12px;border:2px solid var(--co);background:var(--card);font-weight:700;font-size:13px;line-height:1.1;cursor:pointer;padding:4px 2px}
+.addq b{display:block;font-size:20px;line-height:1}
+.more{width:100%;min-height:48px;border-radius:14px;border:2px dashed var(--line);background:none;cursor:pointer;margin:6px 0 20px;font-weight:500}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.load{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:20px 0 6px}.load i{display:block;height:100%;width:0;background:var(--co);transition:width .2s}
+</style>
+<main class="wrap">
+<section class="view on" id="v-buscar">
+  <div class="search">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Código, música ou cantor" autocomplete="off" aria-label="Buscar música">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div id="loading"><div class="load"><i id="bar"></i></div><p class="info mute" id="ltxt">Carregando o repertório…</p></div>
+  <p class="info mute" id="count"></p>
+  <div id="list"></div>
+</section>
+
+<style>
+.qhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.now{background:#0b0b0c;color:#fff;border:1px solid #2e2e32;border-radius:22px;padding:20px;margin:14px 0;text-align:center;position:relative;overflow:hidden}
+.now .lbl{font-size:14px;opacity:.75}
+.now .who{font-family:'Lilita One',Rubik,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;overflow-wrap:anywhere}
+.now .cd{font-family:'Lilita One',Rubik,sans-serif;font-size:clamp(64px,20vw,104px);line-height:1;letter-spacing:2px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.now .tt{font-size:17px;opacity:.9;overflow-wrap:anywhere}
+.now .nb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.now .nb .main{grid-column:1/-1;min-height:58px;border-radius:16px;border:0;background:#fff;color:#0b0b0c;font-weight:800;font-size:18px;cursor:pointer}
+.now .nb .sec{min-height:46px;border-radius:14px;border:2px solid #ffffff55;background:none;color:#fff;font-weight:500;cursor:pointer}
+.now .nb .sec:disabled{opacity:.35;cursor:default}
+.ql{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ql li{display:grid;grid-template-columns:28px 72px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.qpos{font-weight:700;color:var(--mute);text-align:center}
+.qcode{background:#0b0b0c;color:#fff;border-radius:9px;text-align:center;font-family:'Lilita One',Rubik,sans-serif;font-size:21px;padding:6px 0;font-variant-numeric:tabular-nums}
+.qtxt b{display:block;overflow-wrap:anywhere}.qtxt span{display:block;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.qb{display:flex;gap:2px}.qb button{width:40px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:18px;color:var(--ink)}.qb button:disabled{opacity:.25;cursor:default}
+.qsub{font-weight:700;margin:18px 0 8px}
+details.done{margin:18px 0}details.done summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.clr{min-height:48px;width:100%;border-radius:14px;border:2px dashed var(--line);background:none;cursor:pointer;margin:4px 0 24px;color:var(--mute);font-weight:500}
+.clr.arm{border-style:solid;border-color:var(--co);color:var(--ink)}
+</style>
+<section class="view" id="v-fila">
+  <div class="qhead"><h2>Fila da festa</h2><span class="mute" id="qstat" style="margin-bottom:8px"></span></div>
+  <div id="qnow"></div>
+  <div id="qrest"></div>
+  <div id="qdone"></div>
+  <button type="button" class="clr" id="qclear" hidden>Limpar fila</button>
+</section>
+
+<section class="view" id="v-favoritos">
+  <h2>Minhas favoritas</h2>
+  <p class="mute">Toque no coração de uma música para guardar aqui. Fica salvo só neste celular.</p>
+  <div id="favlist"></div>
+</section>
+
+<style>
+form{display:grid;gap:14px;margin:14px 0 24px}
+label{font-weight:500;font-size:15px;display:grid;gap:6px}
+input.f,select,textarea{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:420px){.row{grid-template-columns:1fr}}
+.go{min-height:56px;border:0;border-radius:16px;background:#1faa59;color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.note{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--yl);border-radius:12px;padding:12px 14px;font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts label{display:block;font-weight:500}
+.opts input{position:absolute;opacity:0}
+.opts span{display:block;text-align:center;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 4px;cursor:pointer;font-size:15px}
+.opts input:checked+span{border-color:var(--co);background:var(--co);color:var(--onco)}
+.opts input:focus-visible+span{outline:3px solid var(--mute);outline-offset:2px}
+.busy{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}.bt{font-weight:700;margin-bottom:4px}.busy ul{margin:0;padding:0;list-style:none}.busy li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.busy li:first-child{border-top:0}.busy li span:last-child{color:var(--coi);font-weight:500;white-space:nowrap}
+.cal{--free:light-dark(#fff,#232326);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.ch b{text-transform:capitalize;font-size:18px}
+.ch button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:none;cursor:pointer;font-size:22px;line-height:1}.ch button:disabled{opacity:.3;cursor:default}
+.wk,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.wk{font-size:13px;color:var(--mute);margin-bottom:4px}
+.d{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--free);color:inherit;font-weight:500;cursor:pointer;font-size:16px;font-variant-numeric:tabular-nums}
+.d.part{background:linear-gradient(135deg,var(--free) 50%,var(--co) 50%);border-color:var(--co)}
+.d.full{background:var(--co);border-color:var(--co);color:var(--onco);cursor:not-allowed}
+.d.past{background:none;border-color:transparent;opacity:.35;cursor:default}
+.d.sel{outline:3px solid var(--ink);outline-offset:-3px;font-weight:800}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:10px;color:var(--mute)}.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+#dinfo{margin:8px 0 0;font-size:15px}
+.warn{margin:0;background:var(--co);color:var(--onco);border-radius:12px;padding:12px 14px;font-weight:500}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.go.dark{background:var(--co);color:var(--onco)}
+.pay{margin:6px 0 28px;display:grid;gap:12px}.pay h2{margin-bottom:0}
+.qr{background:#fff;border-radius:18px;padding:14px;width:min(100%,280px);aspect-ratio:1;margin:4px auto;border:1px solid var(--line)}.qr svg{display:block;width:100%;height:100%}
+.btn2{min-height:52px;border-radius:14px;border:2px solid var(--co);background:var(--card);font-weight:700;cursor:pointer;padding:8px 12px}
+#pcode{width:100%;min-height:70px;font-size:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;resize:none;word-break:break-all}
+.steps{margin:0;padding-left:22px;display:grid;gap:4px}
+.back{min-height:48px;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer}
+.pr{display:block;font-size:19px;font-weight:800;white-space:nowrap;margin-top:2px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.split div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.split span{display:block;font-size:14px;color:var(--mute)}.split b{display:block;font-size:22px;white-space:nowrap}.split small{display:block;font-size:13px;color:var(--mute)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;background:#0b0b0c;color:#fff;border:1px solid #2e2e32;border-radius:14px;padding:14px 16px}.tot b{font-family:'Lilita One',Rubik,sans-serif;font-weight:400;font-size:28px;white-space:nowrap}
+</style>
+<section class="view" id="v-reservar">
+  <h2>Alugue a Kariokê</h2>
+  <p class="mute">Preencha e envie o pedido. A gente confirma a data e o valor pelo WhatsApp.</p>
+  <form id="fr">
+    <label>Seu nome<input class="f" id="rn" required autocomplete="name"></label>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px">Data da festa</div>
+      <div class="cal">
+        <div class="ch"><button type="button" id="cprev" aria-label="Mês anterior">‹</button><b id="cmon"></b><button type="button" id="cnext" aria-label="Próximo mês">›</button></div>
+        <div class="wk"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+        <div class="cg" id="calg"></div>
+        <div class="lg"><span><i style="background:var(--free);border:1px solid var(--line)"></i>Livre</span><span><i style="background:linear-gradient(135deg,var(--free) 50%,var(--co) 50%);border:1px solid var(--co)"></i>Parte do dia reservada</span><span><i style="background:var(--co)"></i>Reservado</span></div>
+      </div>
+      <p id="dinfo">Toque em um dia livre para escolher.</p>
+      <input type="hidden" id="rd">
+    </div>
+    <label>Horário de início<input class="f" type="time" id="rh" value="19:00"></label>
+    <p class="warn" id="warn" hidden></p>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px">Período</div>
+      <div class="opts">
+        <label><input type="radio" name="p" value="4 horas" data-v="R$ 400,00" checked><span>4 horas<b class="pr">R$ 400</b></span></label>
+        <label><input type="radio" name="p" value="8 horas" data-v="R$ 750,00"><span>8 horas<b class="pr">R$ 750</b></span></label>
+        <label><input type="radio" name="p" value="Diária" data-v="R$ 1.000,00"><span>Diária<b class="pr">R$ 1.000</b></span></label>
+      </div>
+    </div>
+    <label>Endereço da entrega<input class="f" id="re" autocomplete="street-address" placeholder="Rua, número e bairro"></label>
+    <label>Tipo de evento<select id="rt"><option>Aniversário</option><option>Confraternização</option><option>Casamento</option><option>Churrasco em casa</option><option>Outro</option></select></label>
+    <label>Observações<textarea id="ro" placeholder="Ex.: quantas pessoas, se tem tomada perto, etc."></textarea></label>
+    <div class="tot"><span>Total</span><b id="tot">R$ 400,00</b></div>
+    <div class="split"><div><span>Sinal no Pix (50%)</span><b id="sin">R$ 200,00</b><small>para confirmar a data</small></div><div><span>Na entrega</span><b id="ent">R$ 200,00</b><small>quando a Kariokê chegar</small></div></div>
+    <p class="note">A data só fica reservada depois do Pix do sinal. No próximo passo aparecem o QR Code e o Pix copia e cola.</p>
+    <button class="go dark" type="submit"><svg hidden width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6 0l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>Continuar para o pagamento</button>
+  </form>
+  <div class="pay" id="pay" hidden>
+    <h2>Pague o sinal no Pix</h2>
+    <div class="tot"><span>Sinal (50%)</span><b id="pval"></b></div>
+    <div class="qr" id="qr" role="img" aria-label="QR Code do Pix"></div>
+    <button type="button" class="btn2" id="cpcode">Copiar Pix copia e cola</button>
+    <textarea id="pcode" readonly aria-label="Código Pix copia e cola"></textarea>
+    <button type="button" class="btn2" id="cpkey">Copiar chave Pix (celular 65 99612-1225)</button>
+    <p class="mute" id="cpmsg" aria-live="polite" style="margin:0;text-align:center"></p>
+    <ol class="steps"><li>Pague pelo app do seu banco, com o QR Code ou o copia e cola.</li><li>Toque no botão verde e envie o pedido no WhatsApp.</li><li>Anexe o comprovante na conversa.</li><li>Se puder, mande também sua localização pelo WhatsApp (clipe ou + → Localização), pra entrega chegar certinho.</li></ol>
+    <a class="go" id="sendwa" href="https://wa.me/5565996121225" target="_blank" rel="noopener">Enviar pedido e comprovante no WhatsApp</a>
+    <button type="button" class="btn2" id="cpmsgbtn">Copiar mensagem do pedido</button>
+    <button type="button" class="back" id="back">Voltar e editar o pedido</button>
+  </div>
+</section>
+
+<section class="view" id="v-sugerir">
+  <h2>Sentiu falta de alguma?</h2>
+  <p class="mute">Sugira uma música para a gente tentar incluir na máquina.</p>
+  <form id="fs">
+    <label>Música<input class="f" id="sm" required></label>
+    <label>Cantor ou banda<input class="f" id="sc"></label>
+    <label>Seu nome<input class="f" id="sn" autocomplete="name"></label>
+    <a class="go" id="sugwa" href="https://wa.me/5565996121225" target="_blank" rel="noopener">Enviar sugestão no WhatsApp</a>
+  </form>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.stat{background:#0b0b0c;color:#fff;border:1px solid #2e2e32;border-radius:16px;padding:16px}
+.stat b{display:block;font-family:'Lilita One',Rubik,sans-serif;font-weight:400;font-size:clamp(32px,8vw,44px);line-height:1;font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-sobre">
+  <h2>Sobre a Kariokê</h2>
+  <p>Máquina de karaokê para alugar na sua festa em LRV-MT, com mais de 13 mil músicas, pontuação no final e conexão Bluetooth. Procure a música aqui, anote o código e é só digitar na máquina.</p>
+  <div class="stats"><div class="stat"><b id="nS">–</b>músicas</div><div class="stat"><b id="nA">–</b>cantores e bandas</div></div>
+  <p><a href="https://www.instagram.com/karioke.lrv/" style="color:var(--coi);font-weight:700">Siga @karioke.lrv no Instagram</a></p>
+  <p class="mute" style="font-size:14px">Versão de teste.</p>
+</section>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet form{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));margin:0;gap:12px}
+.sheet .st{font-family:'Lilita One',Rubik,sans-serif;font-size:26px;line-height:1.1}
+.wch{display:flex;flex-wrap:wrap;gap:8px}.wchip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:15px;cursor:pointer;min-height:42px}
+.sheet .row2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.sheet .cancel{min-height:56px;border-radius:16px;border:2px solid var(--line);background:none;cursor:pointer;font-weight:500}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--co);color:var(--onco);padding:12px 18px;border-radius:99px;font-weight:500;z-index:15;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0004}
+</style>
+<div class="sheet" id="sh" hidden>
+  <form id="shf">
+    <div class="st">Quem vai cantar?</div>
+    <div class="mute" id="shSong"></div>
+    <input class="f" id="who" placeholder="Nome de quem vai cantar" autocomplete="off" aria-label="Nome de quem vai cantar">
+    <div class="wch" id="whoChips"></div>
+    <div class="row2"><button type="button" class="cancel" id="shx">Cancelar</button><button type="submit" class="go dark">Colocar na fila</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<style>
+nav a{position:relative}#qn{position:absolute;top:2px;left:calc(50% + 6px);background:var(--co);color:var(--onco);font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);text-decoration:none;padding:6px 0;border-radius:12px;min-height:52px}
+nav a svg{width:24px;height:24px}
+nav a.on{color:var(--coi);font-weight:700}
+</style>
+<nav>
+  <a href="#buscar" data-v="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</a>
+  <a href="#fila" data-v="fila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 14v6l3-2"/><circle cx="18" cy="6" r="0"/></svg>Fila<span id="qn" hidden></span></a>
+  <a href="#favoritos" data-v="favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoritas</a>
+  <a href="#reservar" data-v="reservar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Alugar</a>
+  <a href="#sugerir" data-v="sugerir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Sugerir</a>
+  <a href="#sobre" data-v="sobre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Sobre</a>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+// Número do WhatsApp da Kariokê, só dígitos com DDI e DDD, ex.: 5565999999999
+const WA = '5565996121225';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const heart = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+const heartO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+let songs = [], favs = new Set(), shown = 40, letter = '', results = [];
+try { favs = new Set(JSON.parse(localStorage.getItem('kariokeFavs') || '[]')); } catch (e) {}
+const saveFavs = () => { try { localStorage.setItem('kariokeFavs', JSON.stringify([...favs])); } catch (e) {} };
+
+const card = s => `<div class="song"><div class="code">${esc(s[0])}<small>CÓDIGO</small></div><div><div class="t">${esc(s[1])}</div><button class="a" data-artist="${esc(s[2])}">${esc(s[2])}</button></div><button class="fav ${favs.has(s[0]+'|'+s[1])?'on':''}" data-k="${esc(s[0]+'|'+s[1])}" aria-label="Favoritar">${favs.has(s[0]+'|'+s[1])?heart:heartO}</button><button class="addq" data-c="${esc(s[0])}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`;
+
+function search() {
+  const q = norm($('q').value);
+  if (!q && !letter) {
+    results = songs;
+  } else {
+    const isNum = /^\d+$/.test(q);
+    results = songs.filter(s => {
+      if (letter && !s.n2.startsWith(letter)) return false;
+      if (!q) return true;
+      if (isNum) return s[0].startsWith(q);
+      return q.split(' ').every(w => s.n.includes(w));
+    });
+    if (isNum) results.sort((a, b) => (a[0] === q ? -1 : 0) - (b[0] === q ? -1 : 0));
+  }
+  shown = 40; render();
+}
+function render() {
+  const r = results.slice(0, shown);
+  $('count').textContent = results.length ? `${results.length.toLocaleString('pt-BR')} música${results.length > 1 ? 's' : ''}` : '';
+  $('list').innerHTML = r.length ? r.map(card).join('') + (results.length > shown ? '<button class="more" id="more">Mostrar mais</button>' : '')
+    : '<div class="empty">Nenhuma música encontrada.<br>Que tal <a href="#sugerir" style="color:var(--coi)">sugerir</a>?</div>';
+}
+function renderFavs() {
+  const f = songs.filter(s => favs.has(s[0] + '|' + s[1]));
+  $('favlist').innerHTML = f.length ? f.map(card).join('') : '<div class="empty">Nenhuma favorita ainda.</div>';
+}
+document.addEventListener('click', e => {
+  const fb = e.target.closest('.fav');
+  if (fb) { const k = fb.dataset.k; favs.has(k) ? favs.delete(k) : favs.add(k); saveFavs();
+    fb.classList.toggle('on', favs.has(k)); fb.innerHTML = favs.has(k) ? heart : heartO;
+    if (location.hash === '#favoritos') renderFavs(); return; }
+  const ab = e.target.closest('.a');
+  if (ab) { letter = ''; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.l === '')); $('q').value = ab.dataset.artist; location.hash = '#buscar'; search(); window.scrollTo(0, 0); return; }
+  if (e.target.id === 'more') { shown += 60; render(); return; }
+  const ch = e.target.closest('.chip');
+  if (ch) { letter = ch.dataset.l; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === ch)); search(); }
+});
+let tmr; $('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(search, 150); });
+
+$('chips').innerHTML = ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'].map(l => `<button class="chip ${l === '' ? 'on' : ''}" data-l="${l}">${l === '' ? 'Todos' : l === '#' ? '0–9' : l}</button>`).join('');
+
+// ---------- Fila da festa (salva só neste celular) ----------
+let fila = [], feitas = [], nomes = [], pend = null, clrT = 0, toastT = 0;
+try { const o = JSON.parse(localStorage.getItem('kariokeFila') || '{}'); fila = o.f || []; feitas = o.d || []; } catch (e) {}
+try { nomes = JSON.parse(localStorage.getItem('kariokeNomes') || '[]'); } catch (e) {}
+const saveQ = () => { try { localStorage.setItem('kariokeFila', JSON.stringify({ f: fila, d: feitas.slice(-200) })); } catch (e) {} badge(); };
+function badge() { $('qn').textContent = fila.length; $('qn').hidden = !fila.length; }
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 2200); }
+function openSheet(c, t, a) {
+  pend = { c, t, a }; $('shSong').textContent = `Código ${c} · ${t} · ${a}`; $('who').value = '';
+  $('whoChips').innerHTML = nomes.slice(0, 10).map(n => `<button type="button" class="wchip" data-who="${esc(n)}">${esc(n)}</button>`).join('');
+  $('sh').hidden = false; setTimeout(() => $('who').focus(), 50);
+}
+function addQ(name) {
+  const w = (name || '').trim() || 'Convidado';
+  fila.push({ c: pend.c, t: pend.t, a: pend.a, w }); nomes = [w, ...nomes.filter(n => n !== w)].slice(0, 12);
+  try { localStorage.setItem('kariokeNomes', JSON.stringify(nomes)); } catch (e) {}
+  saveQ(); $('sh').hidden = true;
+  toast(fila.length === 1 ? `${w} é o próximo a cantar!` : `${w} está na fila (posição ${fila.length})`);
+  if (location.hash === '#fila') renderFila();
+}
+$('shf').addEventListener('submit', e => { e.preventDefault(); addQ($('who').value); });
+$('shx').addEventListener('click', () => { $('sh').hidden = true; });
+$('sh').addEventListener('click', e => { if (e.target.id === 'sh') $('sh').hidden = true; const b = e.target.closest('.wchip'); if (b) addQ(b.dataset.who); });
+document.addEventListener('click', e => { const b = e.target.closest('.addq'); if (b) openSheet(b.dataset.c, b.dataset.t, b.dataset.ar); });
+function renderFila() {
+  const now = fila[0];
+  $('qstat').textContent = `${fila.length} na fila · ${feitas.length} já cantada${feitas.length === 1 ? '' : 's'}`;
+  $('qnow').innerHTML = now ? `<div class="now"><div class="lbl">Agora no microfone</div><div class="who">${esc(now.w)}</div><div class="cd">${esc(now.c)}</div><div class="tt">${esc(now.t)} · ${esc(now.a)}</div><div class="nb"><button class="main" id="qnext">Terminou, próximo</button><button class="sec" id="qback" ${feitas.length ? '' : 'disabled'}>↩ Voltar anterior</button><button class="sec" id="qskip">Pular</button></div></div>`
+    : `<div class="empty">A fila está vazia.<br>Na <a href="#buscar" style="color:var(--ink);font-weight:700">busca</a>, toque em <b>+ Fila</b> numa música.${feitas.length ? '<br><br><button class="btn2" id="qback">↩ Voltar a última cantada</button>' : ''}</div>`;
+  const rest = fila.slice(1);
+  $('qrest').innerHTML = rest.length ? `<div class="qsub">Próximos</div><ol class="ql">${rest.map((x, i) => `<li><span class="qpos">${i + 2}</span><div class="qcode">${esc(x.c)}</div><div class="qtxt"><b>${esc(x.w)}</b><span>${esc(x.t)} · ${esc(x.a)}</span></div><div class="qb"><button data-up="${i + 1}" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>↑</button><button data-dn="${i + 1}" aria-label="Descer" ${i === rest.length - 1 ? 'disabled' : ''}>↓</button><button data-rm="${i + 1}" aria-label="Remover">✕</button></div></li>`).join('')}</ol>` : '';
+  $('qdone').innerHTML = feitas.length ? `<details class="done"><summary>Já cantadas (${feitas.length})</summary><ol class="ql">${feitas.slice().reverse().map(x => `<li style="grid-template-columns:72px minmax(0,1fr)"><div class="qcode">${esc(x.c)}</div><div class="qtxt"><b>${esc(x.w)}</b><span>${esc(x.t)} · ${esc(x.a)}</span></div></li>`).join('')}</ol></details>` : '';
+  $('qclear').hidden = !(fila.length || feitas.length); $('qclear').classList.remove('arm'); $('qclear').textContent = 'Limpar fila';
+}
+$('v-fila').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled) return;
+  if (t.id === 'qnext' && fila.length) { feitas.push(fila.shift()); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
+  if (t.id === 'qskip' && fila.length) { fila.push(fila.shift()); saveQ(); renderFila(); toast('Foi para o fim da fila'); return; }
+  if (t.id === 'qback' && feitas.length) { fila.unshift(feitas.pop()); saveQ(); renderFila(); return; }
+  if (t.id === 'qclear') { if (!t.classList.contains('arm')) { t.classList.add('arm'); t.textContent = 'Toque de novo para apagar tudo'; clearTimeout(clrT); clrT = setTimeout(() => { t.classList.remove('arm'); t.textContent = 'Limpar fila'; }, 3500); return; } fila = []; feitas = []; saveQ(); renderFila(); return; }
+  const sw = (i, j) => { [fila[i], fila[j]] = [fila[j], fila[i]]; saveQ(); renderFila(); };
+  if (t.dataset.up) return sw(+t.dataset.up, +t.dataset.up - 1);
+  if (t.dataset.dn) return sw(+t.dataset.dn, +t.dataset.dn + 1);
+  if (t.dataset.rm) { fila.splice(+t.dataset.rm, 1); saveQ(); renderFila(); }
+});
+badge();
+
+function route() {
+  const v = (location.hash || '#buscar').slice(1);
+  const id = ['buscar', 'fila', 'favoritos', 'reservar', 'sugerir', 'sobre'].includes(v) ? v : 'buscar';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + id));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === id));
+  if (id === 'favoritos') renderFavs();
+  if (id === 'fila') renderFila();
+}
+addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); }); route();
+
+const wa = txt => `https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
+const openWa = txt => { const a = document.createElement('a'); a.href = wa(txt); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+const d = new Date(); $('rd').min = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// Reservas já fechadas: [data, hora de início, horas]
+const BUSY = [['2026-12-09','00:00',24],['2026-12-10','10:00',5],['2026-12-11','16:00',5],['2026-12-18','15:00',4],['2026-12-19','19:30',4.5],['2026-12-24','00:00',24],['2026-12-25','00:00',24]];
+const HRS = { '4 horas': 4, '8 horas': 8, 'Diária': 24 };
+const dt = (d, t) => { const [y, m, dd] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, dd, h, mi); };
+const hh = x => x.getHours() + 'h' + (x.getMinutes() ? String(x.getMinutes()).padStart(2, '0') : '');
+const iv = BUSY.map(b => { const s = dt(b[0], b[1]); return [s, new Date(s.getTime() + b[2] * 36e5), b[2] >= 24]; });
+const fmtB = ([s, e, all]) => [s.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }), all ? 'dia todo' : `das ${hh(s)} às ${hh(e)}`];
+const upcoming = iv.filter(b => b[1] > new Date());
+const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+let cm = new Date(t0.getFullYear(), t0.getMonth(), 1);
+const dayBusy = x => { const a = x.getTime(), z = a + 864e5; return iv.filter(b => b[0].getTime() < z && b[1].getTime() > a).map(b => [new Date(Math.max(a, b[0])), new Date(Math.min(z, b[1]))]); };
+function dayState(x) { if (x < t0) return 'past'; const bs = dayBusy(x); if (!bs.length) return 'free'; return bs.reduce((s, [p, q]) => s + (q - p), 0) >= 864e5 - 6e4 ? 'full' : 'part'; }
+function renderCal() {
+  $('cmon').textContent = cm.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  $('cprev').disabled = cm <= new Date(t0.getFullYear(), t0.getMonth(), 1);
+  const n = new Date(cm.getFullYear(), cm.getMonth() + 1, 0).getDate();
+  let h = '<span></span>'.repeat(cm.getDay());
+  for (let i = 1; i <= n; i++) { const x = new Date(cm.getFullYear(), cm.getMonth(), i), st = dayState(x), k = ymd(x);
+    h += `<button type="button" class="d ${st}${$('rd').value === k ? ' sel' : ''}" data-d="${k}" ${st === 'past' || st === 'full' ? 'disabled' : ''} aria-label="${x.toLocaleDateString('pt-BR')}${st === 'full' ? ', reservado' : st === 'part' ? ', parte do dia reservada' : ''}">${i}</button>`; }
+  $('calg').innerHTML = h;
+}
+$('cprev').addEventListener('click', () => { cm = new Date(cm.getFullYear(), cm.getMonth() - 1, 1); renderCal(); });
+$('cnext').addEventListener('click', () => { cm = new Date(cm.getFullYear(), cm.getMonth() + 1, 1); renderCal(); });
+$('calg').addEventListener('click', e => { const b = e.target.closest('.d'); if (!b || b.disabled) return;
+  $('rd').value = b.dataset.d; renderCal();
+  const [y, m, dd] = b.dataset.d.split('-').map(Number); const bs = dayBusy(new Date(y, m - 1, dd));
+  const lbl = `${String(dd).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+  const end = q => (q.getHours() === 0 && q.getMinutes() === 0) ? '24h' : hh(q);
+  $('dinfo').textContent = bs.length ? `Dia ${lbl}: já reservado ${bs.map(([p, q]) => `das ${hh(p)} às ${end(q)}`).join(' e ')}. Escolha um horário fora desse período.` : `Dia ${lbl}: livre o dia todo.`;
+  chk(); });
+renderCal();
+const sendBtn = $('fr').querySelector('button[type=submit]');
+function chk() {
+  const d = $('rd').value; if (!d) { $('warn').hidden = true; sendBtn.disabled = false; return false; }
+  const s = dt(d, $('rh').value || '00:00'); const e = new Date(s.getTime() + HRS[document.querySelector('input[name=p]:checked').value] * 36e5);
+  const hit = iv.find(b => s < b[1] && e > b[0]);
+  $('warn').hidden = !hit; sendBtn.disabled = !!hit;
+  if (hit) { const [a, c] = fmtB(hit); $('warn').textContent = `Esse horário bate com uma reserva (${a}, ${c}). Escolha outra data, horário ou período.`; }
+  return !!hit;
+}
+['rd', 'rh'].forEach(id => $(id).addEventListener('input', chk));
+document.querySelectorAll('input[name=p]').forEach(i => i.addEventListener('change', chk));
+$('fr').addEventListener('submit', e => { e.preventDefault(); if (!$('rd').value) { $('warn').hidden = false; $('warn').textContent = 'Escolha a data da festa no calendário.'; return; } if (chk()) return;
+  const [y, m, dd] = $('rd').value.split('-');
+  const pi = document.querySelector('input[name=p]:checked'); const p = pi.value + ' (' + pi.dataset.v + ')\nSinal no Pix (50%): ' + half(pi.dataset.v) + '\nRestante na entrega: ' + half(pi.dataset.v);
+  showPay(pi.dataset.v, `Olá, Kariokê! Quero alugar o karaokê.\n\nNome: ${$('rn').value}\nData: ${dd}/${m}/${y}\nInício: ${$('rh').value}\nPeríodo: ${p}\nEvento: ${$('rt').value}\nLocal: ${$('re').value || '-'}${$('re').value.trim() ? '\nMapa: https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent($('re').value.trim() + ', Lucas do Rio Verde - MT') : ''}\nObs.: ${$('ro').value || '-'}`); });
+// Pix: chave celular da Kariokê
+const PIXKEY = '+5565996121225';
+const crc16 = s => { let c = 0xFFFF; for (const ch of s) { c ^= ch.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); };
+const tlv = (id, v) => id + String(v.length).padStart(2, '0') + v;
+const brcode = amt => { const p = tlv('00', '01') + tlv('26', tlv('00', 'br.gov.bcb.pix') + tlv('01', PIXKEY)) + tlv('52', '0000') + tlv('53', '986') + tlv('54', amt.toFixed(2)) + tlv('58', 'BR') + tlv('59', 'KARIOKE') + tlv('60', 'LUCAS RIO VERDE') + tlv('62', tlv('05', '***')) + '6304'; return p + crc16(p); };
+let pendingMsg = '';
+function showPay(v, msg) {
+  const n = Number(v.replace(/[^\d,]/g, '').replace(',', '.')) / 2; const code = brcode(n);
+  pendingMsg = msg + '\n\nSinal pago no Pix: ' + half(v) + '. Segue o comprovante.';
+  $('sendwa').href = wa(pendingMsg); $('pval').textContent = half(v); $('pcode').value = code; $('cpmsg').textContent = '';
+  try { const q = qrcode(0, 'M'); q.addData(code); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
+  catch (e) { $('qr').textContent = 'QR Code indisponível. Use o copia e cola.'; }
+  $('fr').hidden = true; $('pay').hidden = false; $('pay').scrollIntoView({ block: 'start' });
+}
+const copyTxt = async (t, ok) => { try { await navigator.clipboard.writeText(t); $('cpmsg').textContent = ok; } catch (e) { $('pcode').focus(); $('pcode').select(); $('cpmsg').textContent = 'Não deu pra copiar sozinho. Segure no código acima e copie.'; } };
+$('cpcode').addEventListener('click', () => copyTxt($('pcode').value, 'Pix copia e cola copiado! Cole no app do seu banco.'));
+$('cpkey').addEventListener('click', () => copyTxt('65996121225', 'Chave Pix copiada!'));
+$('cpmsgbtn').addEventListener('click', () => copyTxt(pendingMsg, 'Mensagem copiada! Cole na conversa com a Kariokê.'));
+$('back').addEventListener('click', () => { $('pay').hidden = true; $('fr').hidden = false; });
+function half(v) { const n = Number(v.replace(/[^\d,]/g, '').replace(',', '.')) / 2; return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' '); }
+document.querySelectorAll('input[name=p]').forEach(i => i.addEventListener('change', () => { $('tot').textContent = i.dataset.v; $('sin').textContent = $('ent').textContent = half(i.dataset.v); }));
+const sugMsg = () => `Olá, Kariokê! Sugestão de música:\n\n${$('sm').value}${$('sc').value ? ' - ' + $('sc').value : ''}${$('sn').value ? '\nEnviada por: ' + $('sn').value : ''}`;
+$('fs').addEventListener('submit', e => e.preventDefault());
+const updSug = () => { $('sugwa').href = wa(sugMsg()); };
+['sm', 'sc', 'sn'].forEach(id => $(id).addEventListener('input', updSug)); updSug();
+$('sugwa').addEventListener('click', e => { if (!$('sm').value.trim()) { e.preventDefault(); $('sm').focus(); toast('Escreva o nome da música'); } });
+
+(async () => {
+  try {
+    const res = await fetch('songs.json');
+    const reader = res.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      $('bar').style.width = Math.min(95, got / 7000) + '%'; $('ltxt').textContent = `Carregando o repertório… ${Math.round(got / 1024)} KB`; }
+    const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    songs = JSON.parse(txt);
+    for (const s of songs) { s.n = norm(s[0] + ' ' + s[1] + ' ' + s[2]); const a = norm(s[2]); s.n2 = /^[a-z]/.test(a) ? a[0] : '#'; }
+    songs.forEach(s => { if (s.n2 !== '#') s.n2 = s.n2.toUpperCase(); });
+    $('loading').remove();
+    $('nS').textContent = songs.length.toLocaleString('pt-BR');
+    $('nA').textContent = new Set(songs.map(s => norm(s[2]))).size.toLocaleString('pt-BR');
+    search();
+  } catch (err) { $('ltxt').textContent = 'Não foi possível carregar o repertório. Tente recarregar a página.'; }
+})();
+}
+</script>
+</body>
+</html>
