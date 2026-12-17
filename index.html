@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kariokê</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-YD7KV65F1N"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YD7KV65F1N',{send_page_view:false});</script>
 <meta name="claude:search" content="App de catálogo de karaokê com busca de músicas por código, cantor ou título, lista de favoritas, fila de quem vai cantar na festa e pedido de aluguel da máquina enviado pelo WhatsApp. Visual preto e branco com padrão de ondas, código da música em destaque grande, calendário de datas reservadas e navegação inferior como num app de celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -287,6 +289,7 @@ nav a.on{color:var(--coi);font-weight:700}
 // Número do WhatsApp da Kariokê, só dígitos com DDI e DDD, ex.: 5565999999999
 const WA = '5565996121225';
 const $ = id => document.getElementById(id);
+const ev = (n, p) => { try { gtag('event', n, p || {}); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const heart = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
@@ -326,7 +329,7 @@ function renderFavs() {
 document.addEventListener('click', e => {
   const fb = e.target.closest('.fav');
   if (fb) { const k = fb.dataset.k; favs.has(k) ? favs.delete(k) : favs.add(k); saveFavs();
-    fb.classList.toggle('on', favs.has(k)); fb.innerHTML = favs.has(k) ? heart : heartO;
+    fb.classList.toggle('on', favs.has(k)); if (favs.has(k)) ev('favoritar', { codigo: k.split('|')[0] }); fb.innerHTML = favs.has(k) ? heart : heartO;
     if (location.hash === '#favoritos') renderFavs(); return; }
   const ab = e.target.closest('.a');
   if (ab) { letter = ''; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.l === '')); $('q').value = ab.dataset.artist; location.hash = '#buscar'; search(); window.scrollTo(0, 0); return; }
@@ -334,7 +337,7 @@ document.addEventListener('click', e => {
   const ch = e.target.closest('.chip');
   if (ch) { letter = ch.dataset.l; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === ch)); search(); }
 });
-let tmr; $('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(search, 150); });
+let tmr, stmr; $('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(search, 150); clearTimeout(stmr); stmr = setTimeout(() => { const v = $('q').value.trim(); if (v.length > 1) ev('search', { search_term: v, resultados: results.length }); }, 1500); });
 
 $('chips').innerHTML = ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'].map(l => `<button class="chip ${l === '' ? 'on' : ''}" data-l="${l}">${l === '' ? 'Todos' : l === '#' ? '0–9' : l}</button>`).join('');
 
@@ -352,7 +355,7 @@ function openSheet(c, t, a) {
 }
 function addQ(name) {
   const w = (name || '').trim() || 'Convidado';
-  fila.push({ c: pend.c, t: pend.t, a: pend.a, w }); nomes = [w, ...nomes.filter(n => n !== w)].slice(0, 12);
+  fila.push({ c: pend.c, t: pend.t, a: pend.a, w }); ev('fila_adicionar', { codigo: pend.c, musica: pend.t, cantor: pend.a }); nomes = [w, ...nomes.filter(n => n !== w)].slice(0, 12);
   try { localStorage.setItem('kariokeNomes', JSON.stringify(nomes)); } catch (e) {}
   saveQ(); $('sh').hidden = true;
   toast(fila.length === 1 ? `${w} é o próximo a cantar!` : `${w} está na fila (posição ${fila.length})`);
@@ -374,7 +377,7 @@ function renderFila() {
 }
 $('v-fila').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
-  if (t.id === 'qnext' && fila.length) { const x = fila.shift(); if (!x.k) { x.k = 1; countPlay(x.c); } feitas.push(x); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
+  if (t.id === 'qnext' && fila.length) { const x = fila.shift(); if (!x.k) { x.k = 1; countPlay(x.c); ev('musica_cantada', { codigo: x.c, musica: x.t, cantor: x.a }); } feitas.push(x); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
   if (t.id === 'qskip' && fila.length) { fila.push(fila.shift()); saveQ(); renderFila(); toast('Foi para o fim da fila'); return; }
   if (t.id === 'qback' && feitas.length) { fila.unshift(feitas.pop()); saveQ(); renderFila(); return; }
   if (t.id === 'qclear') { if (!t.classList.contains('arm')) { t.classList.add('arm'); t.textContent = 'Toque de novo para apagar tudo'; clearTimeout(clrT); clrT = setTimeout(() => { t.classList.remove('arm'); t.textContent = 'Limpar fila'; }, 3500); return; } fila = []; feitas = []; saveQ(); renderFila(); return; }
@@ -424,6 +427,7 @@ function route() {
   if (id === 'favoritos') renderFavs();
   if (id === 'fila') renderFila();
   if (id === 'top') loadTop();
+  ev('page_view', { page_title: id, page_location: location.origin + '/' + id, page_path: '/' + id });
 }
 addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); }); route();
 
@@ -485,6 +489,7 @@ const brcode = amt => { const p = tlv('00', '01') + tlv('26', tlv('00', 'br.gov.
 let pendingMsg = '';
 function showPay(v, msg) {
   const n = Number(v.replace(/[^\d,]/g, '').replace(',', '.')) / 2; const code = brcode(n);
+  ev('pedido_pagamento', { periodo: (document.querySelector('input[name=p]:checked') || {}).value, value: n, currency: 'BRL' });
   pendingMsg = msg + '\n\nSinal pago no Pix: ' + half(v) + '. Segue o comprovante.';
   $('sendwa').href = wa(pendingMsg); $('pval').textContent = half(v); $('pcode').value = code; $('cpmsg').textContent = '';
   try { const q = qrcode(0, 'M'); q.addData(code); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
@@ -492,9 +497,12 @@ function showPay(v, msg) {
   $('fr').hidden = true; $('pay').hidden = false; $('pay').scrollIntoView({ block: 'start' });
 }
 const copyTxt = async (t, ok) => { try { await navigator.clipboard.writeText(t); $('cpmsg').textContent = ok; } catch (e) { $('pcode').focus(); $('pcode').select(); $('cpmsg').textContent = 'Não deu pra copiar sozinho. Segure no código acima e copie.'; } };
+$('cpcode').addEventListener('click', () => ev('pix_copia_cola'));
 $('cpcode').addEventListener('click', () => copyTxt($('pcode').value, 'Pix copia e cola copiado! Cole no app do seu banco.'));
+$('cpkey').addEventListener('click', () => ev('pix_chave'));
 $('cpkey').addEventListener('click', () => copyTxt('65996121225', 'Chave Pix copiada!'));
 $('cpmsgbtn').addEventListener('click', () => copyTxt(pendingMsg, 'Mensagem copiada! Cole na conversa com a Kariokê.'));
+$('sendwa').addEventListener('click', () => ev('pedido_whatsapp'));
 $('back').addEventListener('click', () => { $('pay').hidden = true; $('fr').hidden = false; });
 function half(v) { const n = Number(v.replace(/[^\d,]/g, '').replace(',', '.')) / 2; return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' '); }
 document.querySelectorAll('input[name=p]').forEach(i => i.addEventListener('change', () => { $('tot').textContent = i.dataset.v; $('sin').textContent = $('ent').textContent = half(i.dataset.v); }));
@@ -502,7 +510,7 @@ const sugMsg = () => `Olá, Kariokê! Sugestão de música:\n\n${$('sm').value}$
 $('fs').addEventListener('submit', e => e.preventDefault());
 const updSug = () => { $('sugwa').href = wa(sugMsg()); };
 ['sm', 'sc', 'sn'].forEach(id => $(id).addEventListener('input', updSug)); updSug();
-$('sugwa').addEventListener('click', e => { if (!$('sm').value.trim()) { e.preventDefault(); $('sm').focus(); toast('Escreva o nome da música'); } });
+$('sugwa').addEventListener('click', e => { if (!$('sm').value.trim()) { e.preventDefault(); $('sm').focus(); toast('Escreva o nome da música'); return; } ev('sugestao', { musica: $('sm').value.trim(), cantor: $('sc').value.trim() }); });
 
 (async () => {
   try {
