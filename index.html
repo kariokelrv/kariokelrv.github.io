@@ -112,6 +112,19 @@ details.done{margin:18px 0}details.done summary{cursor:pointer;font-weight:700;m
   <button type="button" class="clr" id="qclear" hidden>Limpar fila</button>
 </section>
 
+<style>
+.rk{display:grid;grid-template-columns:34px 84px minmax(0,1fr) 52px;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px 6px;margin-bottom:8px}
+.rkp{font-family:'Lilita One',Rubik,sans-serif;font-size:24px;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums}
+.rk.top .rkp{color:var(--ink);font-size:30px}
+.rkn{font-size:14px;color:var(--mute);margin-top:2px}
+.rkhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+</style>
+<section class="view" id="v-top">
+  <div class="rkhead"><h2>As mais tocadas</h2><span class="mute" id="rkstat" style="margin-bottom:8px"></span></div>
+  <p class="mute">O ranking de todas as festas da Kariokê. Cada música conta quando alguém toca em <b>Terminou, próximo</b> na aba Fila.</p>
+  <div id="rklist"><div class="empty">Carregando o ranking…</div></div>
+</section>
+
 <section class="view" id="v-favoritos">
   <h2>Minhas favoritas</h2>
   <p class="mute">Toque no coração de uma música para guardar aqui. Fica salvo só neste celular.</p>
@@ -252,14 +265,16 @@ textarea{min-height:90px;resize:vertical}
 
 <style>
 nav a{position:relative}#qn{position:absolute;top:2px;left:calc(50% + 6px);background:var(--co);color:var(--onco);font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 4px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);text-decoration:none;padding:6px 0;border-radius:12px;min-height:52px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;white-space:nowrap;color:var(--mute);text-decoration:none;padding:6px 0;border-radius:12px;min-height:52px}
 nav a svg{width:24px;height:24px}
 nav a.on{color:var(--coi);font-weight:700}
+@media(max-width:400px){nav a{font-size:11px}}
 </style>
 <nav>
   <a href="#buscar" data-v="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</a>
   <a href="#fila" data-v="fila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 14v6l3-2"/><circle cx="18" cy="6" r="0"/></svg>Fila<span id="qn" hidden></span></a>
+  <a href="#top" data-v="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>Top</a>
   <a href="#favoritos" data-v="favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoritas</a>
   <a href="#reservar" data-v="reservar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Alugar</a>
   <a href="#sugerir" data-v="sugerir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Sugerir</a>
@@ -359,7 +374,7 @@ function renderFila() {
 }
 $('v-fila').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
-  if (t.id === 'qnext' && fila.length) { feitas.push(fila.shift()); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
+  if (t.id === 'qnext' && fila.length) { const x = fila.shift(); if (!x.k) { x.k = 1; countPlay(x.c); } feitas.push(x); saveQ(); renderFila(); window.scrollTo(0, 0); if (fila[0]) toast(`Próximo: ${fila[0].w}`); return; }
   if (t.id === 'qskip' && fila.length) { fila.push(fila.shift()); saveQ(); renderFila(); toast('Foi para o fim da fila'); return; }
   if (t.id === 'qback' && feitas.length) { fila.unshift(feitas.pop()); saveQ(); renderFila(); return; }
   if (t.id === 'qclear') { if (!t.classList.contains('arm')) { t.classList.add('arm'); t.textContent = 'Toque de novo para apagar tudo'; clearTimeout(clrT); clrT = setTimeout(() => { t.classList.remove('arm'); t.textContent = 'Limpar fila'; }, 3500); return; } fila = []; feitas = []; saveQ(); renderFila(); return; }
@@ -370,13 +385,45 @@ $('v-fila').addEventListener('click', e => {
 });
 badge();
 
+// ---------- Ranking geral (Firebase Realtime Database) ----------
+const FB = 'https://kariokelrv-ceb47-default-rtdb.firebaseio.com';
+function countPlay(c) {
+  if (!/^\d{1,6}$/.test(c)) return;
+  fetch(FB + '/plays.json', { method: 'PATCH', body: JSON.stringify({ [c]: { '.sv': { increment: 1 } } }) }).catch(() => {});
+}
+let topData = null, topT = 0;
+async function loadTop() {
+  if (!topData || Date.now() - topT > 30000) {
+    try {
+      const r = await fetch(FB + '/plays.json?orderBy=%22$value%22&limitToLast=80');
+      if (!r.ok) throw 0;
+      topData = Object.entries(await r.json() || {}); topT = Date.now();
+    } catch (e) { if (!topData) { $('rklist').innerHTML = '<div class="empty">Não foi possível carregar o ranking agora. Confira a internet e tente de novo.</div>'; return; } }
+  }
+  renderTop();
+}
+function renderTop() {
+  if (!topData) return;
+  if (!songs.length) { $('rklist').innerHTML = '<div class="empty">Carregando o repertório…</div>'; return; }
+  const byCode = new Map(); for (const s of songs) { if (!byCode.has(s[0])) byCode.set(s[0], []); byCode.get(s[0]).push(s); }
+  const rows = topData.filter(([c, n]) => byCode.has(c) && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 50);
+  const total = topData.reduce((t, [c, n]) => t + (byCode.has(c) ? n : 0), 0);
+  $('rkstat').textContent = total ? `${total.toLocaleString('pt-BR')} música${total === 1 ? '' : 's'} cantada${total === 1 ? '' : 's'}` : '';
+  if (!rows.length) { $('rklist').innerHTML = '<div class="empty">O ranking ainda está vazio.<br>Ele começa a encher quando a <a href="#fila" style="color:var(--ink);font-weight:700">Fila</a> for usada nas festas.</div>'; return; }
+  let pos = 0, last = -1;
+  $('rklist').innerHTML = rows.map(([c, n], i) => { if (n !== last) { pos = i + 1; last = n; }
+    const ss = byCode.get(c), s = ss[0], t = ss.map(x => x[1]).join(' / '), a = [...new Set(ss.map(x => x[2]))].join(' / ');
+    return `<div class="rk${pos <= 3 ? ' top' : ''}"><div class="rkp">${pos}º</div><div class="code">${esc(c)}<small>CÓDIGO</small></div><div><div class="t">${esc(t)}</div><button class="a" data-artist="${esc(s[2])}">${esc(a)}</button><div class="rkn">${n} ${n === 1 ? 'vez' : 'vezes'}</div></div><button class="addq" data-c="${esc(c)}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`; }).join('');
+}
+
 function route() {
   const v = (location.hash || '#buscar').slice(1);
-  const id = ['buscar', 'fila', 'favoritos', 'reservar', 'sugerir', 'sobre'].includes(v) ? v : 'buscar';
+  const id = ['buscar', 'fila', 'top', 'favoritos', 'reservar', 'sugerir', 'sobre'].includes(v) ? v : 'buscar';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + id));
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === id));
   if (id === 'favoritos') renderFavs();
   if (id === 'fila') renderFila();
+  if (id === 'top') loadTop();
 }
 addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); }); route();
 
@@ -471,6 +518,7 @@ $('sugwa').addEventListener('click', e => { if (!$('sm').value.trim()) { e.preve
     $('nS').textContent = songs.length.toLocaleString('pt-BR');
     $('nA').textContent = new Set(songs.map(s => norm(s[2]))).size.toLocaleString('pt-BR');
     search();
+    if (location.hash === '#top') renderTop();
   } catch (err) { $('ltxt').textContent = 'Não foi possível carregar o repertório. Tente recarregar a página.'; }
 })();
 }
