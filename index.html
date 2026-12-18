@@ -427,12 +427,12 @@ function renderTop() {
   const byCode = new Map(); for (const s of songs) { if (!byCode.has(s[0])) byCode.set(s[0], []); byCode.get(s[0]).push(s); }
   const rows = topData.filter(([c, n]) => byCode.has(c) && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 50);
   const total = topData.reduce((t, [c, n]) => t + (byCode.has(c) ? n : 0), 0);
-  $('rkstat').textContent = total ? `${total.toLocaleString('pt-BR')} música${total === 1 ? '' : 's'} cantada${total === 1 ? '' : 's'}` : '';
+  $('rkstat').textContent = total ? `${total.toLocaleString('pt-BR')} ponto${total === 1 ? '' : 's'}` : '';
   if (!rows.length) { $('rklist').innerHTML = rkP !== 'plays' ? `<div class="empty">Ninguém cantou ${rkP === 'semana' ? 'nesta semana' : 'neste mês'} ainda.</div>` : '<div class="empty">O ranking ainda está vazio.<br>Ele começa a encher quando a <a href="#fila" style="color:var(--ink);font-weight:700">Fila</a> for usada nas festas.</div>'; return; }
   let pos = 0, last = -1;
   $('rklist').innerHTML = rows.map(([c, n], i) => { if (n !== last) { pos = i + 1; last = n; }
     const ss = byCode.get(c), s = ss[0], t = [...new Set(ss.map(x => x[1]))].join(' / '), a = [...new Set(ss.map(x => x[2]))].join(' / ');
-    return `<div class="rk${pos <= 3 ? ' top' : ''}"><div class="rkp">${pos}º</div><div class="code">${esc(c)}<small>CÓDIGO</small></div><div><div class="t">${esc(t)}</div><button class="a" data-artist="${esc(s[2])}">${esc(a)}</button><div class="rkn">${n} ${n === 1 ? 'vez' : 'vezes'}</div></div><button class="addq" data-c="${esc(c)}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`; }).join('');
+    return `<div class="rk${pos <= 3 ? ' top' : ''}"><div class="rkp">${pos}º</div><div class="code">${esc(c)}<small>CÓDIGO</small></div><div><div class="t">${esc(t)}</div><button class="a" data-artist="${esc(s[2])}">${esc(a)}</button><div class="rkn">${n} ${n === 1 ? 'ponto' : 'pontos'}</div></div><button class="addq" data-c="${esc(c)}" data-t="${esc(s[1])}" data-ar="${esc(s[2])}" aria-label="Adicionar à fila"><b>+</b>Fila</button></div>`; }).join('');
 }
 
 $('rkper').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; rkP = b.dataset.p; $('rkper').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); $('rklist').innerHTML = '<div class="empty">Carregando o ranking…</div>'; loadTop(); });
