@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kariokê · Deslocamento</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0b0b0c);--card:light-dark(#fff,#19191b);--ink:light-dark(#0b0b0c,#f6f6f4);--mute:light-dark(#66666b,#a3a3a8);--line:light-dark(#dcdcd8,#2e2e32);--acc:#ffd23f;--ok:light-dark(#1d7a3e,#5fd38a);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:26px;margin-bottom:12px}
+main{max-width:760px;margin:0 auto;padding:0 16px 56px}
+section{background:var(--card);border-radius:20px;padding:18px;margin-top:16px;border:1px solid var(--line)}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:500}
+.pri{background:var(--ink);color:var(--bg)}
+.sec{background:var(--bg);border:1.5px solid var(--line)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mute{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.full{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0b0b0c;color:#fff;padding:18px 16px 26px}
+header .in{max-width:760px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;font-size:14px;color:#bbb}
+.top img{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.top a{margin-left:auto;color:#fff;font-size:13px}
+header h1{font-size:34px;margin:14px 0 16px}
+.km{display:flex;align-items:center;gap:10px;background:#1c1c1c;border-radius:18px;padding:10px 14px}
+.km input{background:transparent;border:0;color:#fff;font-family:"Lilita One";font-size:52px;padding:0;min-height:64px}
+.km span{color:#bbb;font-size:15px;white-space:nowrap}
+.trips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.trips button{background:#1c1c1c;color:#ddd;font-size:14px;line-height:1.2}
+.trips button[aria-pressed=true]{background:#fff;color:#000}
+.pass{background:var(--acc);color:#111;border-radius:18px;padding:14px 16px;margin-top:16px}
+.pass small{display:block;font-size:13px;opacity:.85}
+.pass .big{font-size:46px;margin:2px 0}
+.line{font-size:14px;color:#bbb;margin-top:10px}
+</style>
+<header>
+ <div class="in">
+  <div class="top"><img src="../logo.png" alt="">Kariokê · deslocamento<a href="../">App das músicas</a></div>
+  <h1>Quanto passar para quem levar?</h1>
+  <div class="km"><input id="km" type="number" inputmode="decimal" min="0" step="0.5" value="15" aria-label="Distância até o local, só ida"><span>km ida</span></div>
+  <div class="trips" id="trips" role="group" aria-label="Viagens">
+   <button data-t="1">Só levar<br><small>1 ida e volta</small></button>
+   <button data-t="2">Levar e buscar<br><small>2 idas e voltas</small></button>
+   <button data-t="0.5">Só ida<br><small>sem voltar</small></button>
+  </div>
+  <div class="pass"><small>Passar para quem levar</small><div class="big" id="rPass"></div><small id="rDet"></small></div>
+  <div class="line" id="rFee"></div>
+ </div>
+</header>
+
+<main>
+
+<style>
+.login p{margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 160px}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:16px}
+.who button{min-height:36px;padding:4px 10px;background:transparent;border:1.5px solid var(--line);font-size:14px}
+.msg{font-size:14px;margin-top:10px}
+</style>
+<section id="loginBox" class="login">
+ <h2>Entrar</h2>
+ <p class="mute">Para registrar viagens e ver o resumo, entre com seu e-mail. Só os sócios autorizados têm acesso. A calculadora lá em cima funciona sem entrar.</p>
+ <div class="row">
+  <input id="email" type="email" autocomplete="email" placeholder="seu e-mail" aria-label="E-mail">
+  <button class="pri" id="sendLink" style="flex:0 0 auto">Receber link</button>
+ </div>
+ <div class="msg" id="loginMsg"></div>
+</section>
+
+<section id="regBox" hidden>
+ <h2>Registrar viagem</h2>
+ <div class="grid">
+  <label>Data<input id="rData" type="date"></label>
+  <label>Quem levou<select id="rQuem"></select></label>
+  <label class="full">Local / cliente<input id="rLocal" placeholder="Ex.: Aniversário no Bairro Cidade Nova"></label>
+ </div>
+ <p class="mute" id="rResumo" style="margin:12px 0"></p>
+ <button class="pri" id="rSalvar" style="width:100%">Registrar viagem</button>
+ <div class="msg" id="rMsg"></div>
+</section>
+
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:4px;border-radius:14px;margin-bottom:12px}
+.seg button{min-height:40px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0003}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.nav button{width:44px;padding:0;background:var(--bg);border:1.5px solid var(--line)}
+.nav b{flex:1;text-align:center;font-weight:500}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pcard{background:var(--bg);border-radius:16px;padding:14px}
+.pcard h3{margin:0 0 6px;font-size:17px}
+.pcard .big{font-size:34px}
+.pcard .st{font-size:14px;margin-top:4px}
+.pend{color:var(--bad)}.okk{color:var(--ok)}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.trip:last-child{border-bottom:0}
+.trip .t1{font-weight:500}
+.trip .t2{font-size:13px;color:var(--mute)}
+.trip .v{text-align:right;font-weight:700}
+.trip .acts{grid-column:1/-1;display:flex;gap:8px}
+.trip .acts button{min-height:36px;font-size:14px;padding:4px 12px}
+.paid{background:var(--ok);color:#fff}
+.del{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
+.allpaid{width:100%;margin-top:10px}
+</style>
+<section id="sumBox" hidden>
+ <h2>Resumo</h2>
+ <div class="seg" id="per" role="group" aria-label="Período">
+  <button data-p="semana">Semana</button>
+  <button data-p="mes">Mês</button>
+ </div>
+ <div class="nav"><button id="prev" aria-label="Período anterior">‹</button><b id="perLabel"></b><button id="next" aria-label="Próximo período">›</button></div>
+ <div class="people" id="people"></div>
+ <h3 style="margin:20px 0 4px;font-size:17px">Viagens do período</h3>
+ <div id="trips2"></div>
+</section>
+
+<style>
+.perkm{display:grid;gap:6px;margin-top:16px}
+.perkm div{display:flex;justify-content:space-between;font-size:15px}
+.perkm .t{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
+h3.s{font-size:16px;margin:18px 0 10px}
+</style>
+<section>
+ <h2>Valores usados</h2>
+ <p class="mute" id="cfgNote" style="margin-top:-6px"></p>
+ <h3 class="s">Combustível</h3>
+ <div class="grid">
+  <label>Preço do litro (R$)<input id="price" type="number" inputmode="decimal" step="0.01"></label>
+  <label>Consumo (km por litro)<input id="cons" type="number" inputmode="decimal" step="0.1"></label>
+ </div>
+ <h3 class="s">Pneus</h3>
+ <div class="grid">
+  <label>Jogo de pneus (R$)<input id="tyre" type="number" inputmode="decimal" step="50"></label>
+  <label>Duram (km)<input id="tyreKm" type="number" inputmode="decimal" step="1000"></label>
+ </div>
+ <h3 class="s">Depreciação</h3>
+ <div class="grid">
+  <label class="full">Depreciação por km rodado (R$)<input id="dpk" type="number" inputmode="decimal" step="0.01"></label>
+ </div>
+ <h3 class="s">Cobrança ao cliente</h3>
+ <div class="grid">
+  <label>Grátis até (km ida)<input id="free" type="number" inputmode="decimal" step="1"></label>
+  <label>Margem sobre o custo (%)<input id="marg" type="number" inputmode="decimal" step="5"></label>
+ </div>
+ <div class="perkm" id="perkm"></div>
+ <div class="who" id="who" hidden><span id="whoTxt"></span><button id="logout">Sair</button></div>
+</section>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+// ===== Configuração =====
+// Cole aqui a configuração do app web do Firebase (Configurações do projeto → Seus apps).
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "kariokelrv-ceb47.firebaseapp.com",
+  databaseURL: "https://kariokelrv-ceb47-default-rtdb.firebaseio.com",
+  projectId: "kariokelrv-ceb47",
+  appId: ""
+};
+const PESSOAS = ['Gustavo','Lucas'];
+const AUTORIZADOS = ['gustavocasadei96@gmail.com','francelmo99@hotmail.com'];
+const RAIZ = 'deslocamento';
+// ========================
+
+const D={price:6.49,cons:10,dpk:0.25,tyre:2400,tyreKm:40000,free:10,marg:20};
+const $=i=>document.getElementById(i);
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const n=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtKm=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const cfgFields=Object.keys(D);
+let C=Object.assign({},D), U={km:15,trips:2,per:'mes',off:0}, V={}, user=null, db=null, cfgRef=null;
+try{Object.assign(C,JSON.parse(localStorage.getItem('kdCfg')||'{}'));Object.assign(U,JSON.parse(localStorage.getItem('kdUi')||'{}'));U.off=0}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('kdCfg',JSON.stringify(C));localStorage.setItem('kdUi',JSON.stringify(U))}catch(e){}};
+
+const perKm=()=>[['Combustível',C.cons>0?C.price/C.cons:0],['Pneus',C.tyreKm>0?C.tyre/C.tyreKm:0],['Depreciação',C.dpk]];
+const rate=()=>perKm().reduce((a,x)=>a+x[1],0);
+function calc(km,trips){const dist=km*2*trips,r=rate(),tot=dist*r,fuel=dist*perKm()[0][1];
+ const fee=km<=C.free?0:Math.ceil(tot*(1+C.marg/100)/5)*5;return{dist,r,tot,fuel,fee}}
+
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pd(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function range(){
+ const t=new Date();t.setHours(0,0,0,0);
+ if(U.per==='semana'){const s=new Date(t);s.setDate(t.getDate()-((t.getDay()+6)%7)+7*U.off);const e=new Date(s);e.setDate(s.getDate()+6);
+  return{a:ds(s),b:ds(e),label:`${s.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} a ${e.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}`}}
+ const s=new Date(t.getFullYear(),t.getMonth()+U.off,1),e=new Date(s.getFullYear(),s.getMonth()+1,0);
+ const l=s.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return{a:ds(s),b:ds(e),label:l[0].toUpperCase()+l.slice(1)}
+}
+
+function renderCalc(){
+ const r=calc(U.km,U.trips);
+ $('rPass').textContent=brl(r.tot);
+ $('rDet').textContent=`${fmtKm(r.dist)} km rodados × ${brl(r.r)}/km · combustível ${brl(r.fuel)}`;
+ $('rFee').textContent=r.fee?`Taxa sugerida ao cliente: ${brl(r.fee)} (custo + ${C.marg}%)`:`Dentro do raio grátis de ${C.free} km — sem taxa para o cliente`;
+ document.querySelectorAll('#trips button').forEach(b=>b.setAttribute('aria-pressed',n(b.dataset.t)===U.trips));
+ $('perkm').innerHTML=perKm().map(([l,v])=>`<div><span>${l}</span><span>${brl(v)}/km</span></div>`).join('')+`<div class="t"><span>Total por km rodado</span><span>${brl(rate())}/km</span></div>`;
+ $('rResumo').textContent=`${fmtKm(U.km)} km ida · ${U.trips===2?'levar e buscar':U.trips===1?'só levar':'só ida'} → ${fmtKm(r.dist)} km rodados = ${brl(r.tot)}. Ajuste a distância lá em cima.`;
+ saveLocal();
+}
+function fillCfg(){cfgFields.forEach(f=>{if(document.activeElement!==$(f))$(f).value=C[f]})}
+
+function renderSum(){
+ if(!user)return;
+ const R=range(); $('perLabel').textContent=R.label;
+ document.querySelectorAll('#per button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===U.per));
+ const list=Object.entries(V).map(([id,v])=>Object.assign({id},v)).filter(v=>v.data>=R.a&&v.data<=R.b).sort((x,y)=>y.data.localeCompare(x.data)||(y.criadoEm||0)-(x.criadoEm||0));
+ const names=[...new Set([...PESSOAS,...list.map(v=>v.quem)])];
+ $('people').innerHTML=names.map(p=>{const t=list.filter(v=>v.quem===p);const km=t.reduce((a,v)=>a+(+v.kmRodados||0),0);
+  const tot=t.reduce((a,v)=>a+(+v.valor||0),0),pend=t.filter(v=>!v.pago).reduce((a,v)=>a+(+v.valor||0),0);
+  return `<div class="pcard"><h3>${esc(p)}</h3><div class="big">${brl(tot)}</div><div class="mute">${fmtKm(km)} km rodados · ${t.length} viage${t.length===1?'m':'ns'}</div>
+  <div class="st ${pend?'pend':'okk'}">${pend?'Falta passar '+brl(pend):t.length?'Tudo pago ✓':'Sem viagens'}</div>
+  ${pend?`<button class="sec allpaid" data-allpaid="${esc(p)}">Marcar tudo de ${esc(p)} como pago</button>`:''}</div>`}).join('');
+ $('trips2').innerHTML=list.length?list.map(v=>`<div class="trip"><div><div class="t1">${esc(v.local||'Sem local')}</div>
+  <div class="t2">${pd(v.data).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})} · ${esc(v.quem)} · ${fmtKm(v.kmIda)} km ida, ${fmtKm(v.kmRodados)} km rodados</div></div>
+  <div class="v">${brl(v.valor)}<div class="t2 ${v.pago?'okk':'pend'}">${v.pago?'pago':'a passar'}</div></div>
+  <div class="acts"><button class="${v.pago?'sec':'paid'}" data-pay="${esc(v.id)}">${v.pago?'Desfazer pago':'Marcar pago'}</button><button class="del" data-del="${esc(v.id)}">Apagar</button></div></div>`).join('')
+  :'<p class="mute">Nenhuma viagem neste período.</p>';
+}
+
+// ---- eventos da calculadora ----
+$('km').value=U.km;
+$('km').addEventListener('input',e=>{U.km=n(e.target.value);renderCalc()});
+$('trips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U.trips=n(b.dataset.t);renderCalc()});
+let cfgTimer;
+cfgFields.forEach(f=>$(f).addEventListener('input',e=>{C[f]=n(e.target.value);renderCalc();
+ if(cfgRef){clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>cfgRef.set(C).catch(()=>{}),600)}}));
+
+// ---- Firebase ----
+const ready=FIREBASE_CONFIG.apiKey&&window.firebase;
+$('cfgNote').textContent='Valores de exemplo — ajuste com o preço do posto e o consumo do carro.';
+if(!ready){$('loginMsg').textContent='O login ainda está sendo configurado. Por enquanto, use só a calculadora.';$('sendLink').disabled=true}
+else{
+ firebase.initializeApp(FIREBASE_CONFIG);
+ const auth=firebase.auth(); db=firebase.database();
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+ const url=location.origin+location.pathname;
+ if(auth.isSignInWithEmailLink(location.href)){
+  let em=''; try{em=localStorage.getItem('kdEmail')||''}catch(e){}
+  if(!em){$('loginMsg').textContent='Digite de novo o e-mail para o qual o link foi enviado e toque em "Receber link".';}
+  else auth.signInWithEmailLink(em,location.href).then(()=>history.replaceState(null,'',url)).catch(e=>{$('loginMsg').textContent='Link inválido ou vencido. Peça outro.'});
+ }
+ $('sendLink').addEventListener('click',()=>{
+  const em=$('email').value.trim().toLowerCase();
+  if(!em)return $('email').focus();
+  if(!AUTORIZADOS.includes(em)){$('loginMsg').textContent='Este e-mail não está autorizado.';return}
+  if(auth.isSignInWithEmailLink(location.href)){
+   auth.signInWithEmailLink(em,location.href).then(()=>history.replaceState(null,'',url)).catch(()=>{$('loginMsg').textContent='Link inválido ou vencido. Peça outro.'});return}
+  $('sendLink').disabled=true;
+  auth.sendSignInLinkToEmail(em,{url,handleCodeInApp:true}).then(()=>{
+   try{localStorage.setItem('kdEmail',em)}catch(e){}
+   $('loginMsg').textContent=`Pronto! Abra o e-mail enviado para ${em} e toque no link (veja também o spam). Abra o link neste mesmo aparelho.`;
+  }).catch(e=>{$('loginMsg').textContent='Não consegui enviar o link: '+(e.code||e.message)}).finally(()=>$('sendLink').disabled=false);
+ });
+ $('logout').addEventListener('click',()=>auth.signOut());
+ let vRef=null;
+ auth.onAuthStateChanged(u=>{
+  if(vRef){vRef.off();vRef=null} if(cfgRef){cfgRef.off();cfgRef=null}
+  user=u&&AUTORIZADOS.includes((u.email||'').toLowerCase())?u:null;
+  $('loginBox').hidden=!!user; $('regBox').hidden=$('sumBox').hidden=!user; $('who').hidden=!u;
+  $('whoTxt').textContent=u?'Conectado como '+u.email:'';
+  if(u&&!user){$('loginMsg').textContent='Este e-mail não está autorizado.';$('loginBox').hidden=false}
+  if(!user){V={};return}
+  $('cfgNote').textContent='Estes valores são os mesmos para todos os sócios. Mudou aqui, muda para todo mundo.';
+  const qi=PESSOAS.findIndex((p,i)=>AUTORIZADOS[i]===u.email.toLowerCase());
+  if(qi>=0&&!$('rQuem').dataset.set){$('rQuem').value=PESSOAS[qi];$('rQuem').dataset.set=1}
+  cfgRef=db.ref(RAIZ+'/config');
+  cfgRef.on('value',s=>{const v=s.val();if(v){C=Object.assign({},D,v);fillCfg();renderCalc()}else cfgRef.set(C).catch(()=>{})});
+  vRef=db.ref(RAIZ+'/viagens');
+  vRef.on('value',s=>{V=s.val()||{};renderSum()},e=>{$('trips2').innerHTML='<p class="pend">Sem permissão para ler as viagens. Confira as regras do Firebase.</p>'});
+ });
+ $('rSalvar').addEventListener('click',()=>{
+  if(!user)return; const r=calc(U.km,U.trips);
+  if(!U.km){$('rMsg').textContent='Coloque a distância lá em cima.';return}
+  const v={data:$('rData').value||today(),quem:$('rQuem').value,local:$('rLocal').value.trim().slice(0,120),kmIda:U.km,viagens:U.trips,
+   kmRodados:+r.dist.toFixed(1),valorKm:+r.r.toFixed(4),valor:+r.tot.toFixed(2),pago:false,criadoPor:user.email,criadoEm:Date.now()};
+  $('rSalvar').disabled=true;
+  db.ref(RAIZ+'/viagens').push(v).then(()=>{$('rMsg').textContent=`Registrado: ${v.quem}, ${brl(v.valor)}.`;$('rLocal').value=''})
+   .catch(e=>{$('rMsg').textContent='Não salvou: '+(e.code||e.message)}).finally(()=>$('rSalvar').disabled=false);
+ });
+ $('sumBox').addEventListener('click',e=>{
+  const p=e.target.closest('[data-pay]'),d=e.target.closest('[data-del]'),a=e.target.closest('[data-allpaid]'),pb=e.target.closest('#per button');
+  if(p){const id=p.dataset.pay;db.ref(`${RAIZ}/viagens/${id}/pago`).set(!V[id].pago)}
+  if(d){const id=d.dataset.del;if(d.dataset.sure){db.ref(`${RAIZ}/viagens/${id}`).remove()}else{d.dataset.sure=1;d.textContent='Toque de novo para apagar';setTimeout(()=>{d.dataset.sure='';d.textContent='Apagar'},3000)}}
+  if(a){const R=range(),up={};Object.entries(V).forEach(([id,v])=>{if(v.quem===a.dataset.allpaid&&!v.pago&&v.data>=R.a&&v.data<=R.b)up[`${id}/pago`]=true});db.ref(RAIZ+'/viagens').update(up)}
+  if(pb){U.per=pb.dataset.p;U.off=0;saveLocal();renderSum()}
+ });
+ $('prev').addEventListener('click',()=>{U.off--;renderSum()});
+ $('next').addEventListener('click',()=>{U.off++;renderSum()});
+}
+$('rQuem').innerHTML=PESSOAS.map(p=>`<option>${esc(p)}</option>`).join('');
+$('rData').value=today();
+fillCfg();renderCalc();
+}
+</script>
+</body>
+</html>
